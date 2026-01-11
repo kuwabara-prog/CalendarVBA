@@ -1,0 +1,44 @@
+変更ログ - CalendarVBA プロジェクト
+日付: 2026-01-11
+
+作業内容（ワークスペース内）:
+
+1) UserFormEvent.frm
+- `Option Explicit` を追加しました。
+- `btnSave_Click` を改善：入力検証（`IsDate`、開始日<=終了日のチェック）、テキスト項目には `Trim` を適用、エラーハンドリング（`On Error`）、パフォーマンス向上処理（`Application.ScreenUpdating` / `Calculation` の一時変更）、既存セル内容への追記処理、カテゴリ色をセル背景に反映、`Events` シートのセルに対して表示形式（`NumberFormat`）を設定しました。
+- 注意: `FindDateCell` の実装が必要かどうか確認してください（存在すれば動作します）。
+
+2) Calender.bas
+- `Option Explicit` を追加しました。
+- `A1` が有効な日付であるか検証を追加しました。
+- 戻り値を明示的に `Nothing` で初期化し、セル内テキストから先頭の数字（例: "12 会議" → 12）を安全に抽出するロジックに置き換えました。
+
+3) UserFormMain.frm
+- `Option Explicit` を追加しました。
+- `DrawCalendar` と `LoadEventsToCalendar` で `Calendar` / `Events` / `GoogleEvents` シートの存在チェックを追加しました。
+- `LoadOneEventSheet` の変数宣言を修正し（`Dim i As Long, j As Long`）、イベントシートが空の場合は早期リターンするようにしました。
+- 読み込んだセル値を文字列化して扱う（`CStr`）ように変更し、`GetCategoryColor` 呼び出しをエラー保護しました。
+- セルの部分書式設定 (`Characters`) の呼び出しをエラー保護付きで実行するようにしました。
+- `ReadAllLines` の folding 処理で空行に対するガードを追加しました。
+
+4) Sheet1.cls
+- `Option Explicit` を追加しました。
+- ダブルクリック処理で複数セル選択を無視するチェックを追加しました。
+- `A1` が有効な日付であるか検証し、無ければメッセージ表示して処理を停止するようにしました。
+- `UserFormEvent` は既定インスタンスに `selectedDate` をセットして `Show` するように変更しました（互換性向上）。
+- 簡単なエラーハンドラを追加しました。
+
+次の手順 / 推奨:
+- Excel 上で動作確認を行ってください：`UserFormMain` を開きカレンダー作成、日付セルをダブルクリックして `UserFormEvent` を起動、イベントを保存し `Events` シートとカレンダーが正しく更新されるか確認してください。
+- `Calendar` シートの `A1` に月の基準日（例: 2026/01/01）が設定されていることを確認してください。
+- 既定インスタンスの `UserFormEvent` のカテゴリ一覧が未初期化で問題が出る場合は、フォームの事前初期化を検討してください。
+
+変更したファイル:
+- UserFormEvent.frm
+- Calender.bas
+- UserFormMain.frm
+- Sheet1.cls
+
+ログ作成者: GitHub Copilot（作業支援）
+
+（このファイルはワークスペースに保存されています: e:\MyDocuments\CalendarVBA\CalendarSorce\change_log_jp.txt）
