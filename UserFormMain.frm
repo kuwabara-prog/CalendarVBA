@@ -26,14 +26,14 @@ Private Sub UserForm_Initialize()
     With lblYear
         .Caption = "年:"
         .Left = 20
-        .Top = 20
+        .Top = 10
         .Width = 30
     End With
 
     '--- 年選択コンボ ---
     With cmbYear
         .Left = 60
-        .Top = 18
+        .Top = 6
         .Width = 80
 
         '今年?5年後まで
@@ -49,14 +49,14 @@ Private Sub UserForm_Initialize()
     With lblMonth
         .Caption = "月:"
         .Left = 20
-        .Top = 60
+        .Top = 40
         .Width = 30
     End With
 
     '--- 月選択コンボ ---
     With cmbMonth
         .Left = 60
-        .Top = 58
+        .Top = 36
         .Width = 80
 
         Dim m As Long
@@ -70,7 +70,7 @@ Private Sub UserForm_Initialize()
     With ChkGoogle
         .Caption = "Google予定表"
         .Left = 160
-        .Top = 60
+        .Top = 30
         .Width = 150
         .Height = 30
     End With
@@ -78,7 +78,7 @@ Private Sub UserForm_Initialize()
     With btnGenerate
         .Caption = "カレンダー作成"
         .Left = 70
-        .Top = 100
+        .Top = 70
         .Width = 150
         .Height = 30
     End With
@@ -86,7 +86,7 @@ Private Sub UserForm_Initialize()
     With btnGoogleRead
         .Caption = "Google読み込み"
         .Left = 70
-        .Top = 140
+        .Top = 110
         .Width = 150
         .Height = 30
     End With
@@ -97,25 +97,33 @@ Private Sub btnGenerate_Click()
 
     Dim y As Long
     Dim m As Long
+    Dim husei As Boolean
 
     '--- 年月の取得 ---
-    y = CLng(Me.Controls("cmbYear").Value)
-    m = CLng(Me.Controls("cmbMonth").Value)
-
-    '--- 入力チェック（最低限） ---
-    If y < 1900 Or y > 2100 Then
-        MsgBox "年の値が不正です", vbExclamation
-        Exit Sub
+    If Me.Controls("cmbYear").Value = "" Then
+        husei = True
+    Else
+        y = CLng(Me.Controls("cmbYear").Value)
+        If y < 1900 Or y > 2100 Then
+            husei = True
+        End If
     End If
-
-    If m < 1 Or m > 12 Then
-        MsgBox "月の値が不正です", vbExclamation
-        Exit Sub
+    
+    If Me.Controls("cmbMonth").Value = "" Then
+        husei = True
+    Else
+        m = CLng(Me.Controls("cmbMonth").Value)
+        If m < 1 Or m > 12 Then
+            husei = True
+        End If
     End If
 
     '--- カレンダー描画処理を呼び出す ---
-    Call DrawCalendar(y, m)
-
+    If husei Then
+        MsgBox "月日の値が不正です", vbExclamation
+    Else
+        Call DrawCalendar(y, m)
+    End If
 End Sub
 
 Public Sub DrawCalendar(ByVal y As Long, ByVal m As Long)
@@ -132,22 +140,18 @@ Public Sub DrawCalendar(ByVal y As Long, ByVal m As Long)
 
     '--- ① シート初期化 ---
     ws.Cells.Clear
-    ws.PageSetup.Orientation = xlLandscape   'A4横
+    ws.PageSetup.Orientation = xlLandscape
     ws.PageSetup.Zoom = False
     ws.PageSetup.FitToPagesWide = 1
     ws.PageSetup.FitToPagesTall = 1
 
-    '===========================
-    ' ② タイトル（A1）
-    '===========================
+    '--- ② タイトル ---
     ws.Range("A1").Font.Size = 16
     ws.Range("A1").Font.Bold = True
     ws.Range("A1").Value = y & "年 " & m & "月"
     ws.Range("A1").HorizontalAlignment = xlLeft
 
-    '===========================
-    ' ③ 曜日行（A2:G2）
-    '===========================
+    '--- ③ 曜日行 ---
     Dim days As Variant
     days = Array("日", "月", "火", "水", "木", "金", "土")
 
@@ -159,11 +163,8 @@ Public Sub DrawCalendar(ByVal y As Long, ByVal m As Long)
         ws.Cells(2, c + 1).Interior.Color = RGB(240, 240, 240)
     Next c
 
-    '===========================
-    ' ④ セルサイズ設定
-    '===========================
-    Dim scaleRate As Double
-    scaleRate = 1.2
+    '--- ④ セルサイズ ---
+    Dim scaleRate As Double: scaleRate = 1.2
 
     For c = 1 To 7
         ws.Columns(c).ColumnWidth = 15 * scaleRate
@@ -174,17 +175,10 @@ Public Sub DrawCalendar(ByVal y As Long, ByVal m As Long)
         ws.Rows(r).RowHeight = 70 * scaleRate
     Next r
 
-    '===========================
-    ' ⑤ 日付の配置（A3?）
-    '===========================
-    Dim firstDay As Date
-    firstDay = DateSerial(y, m, 1)
-
-    Dim startCol As Long
-    startCol = Weekday(firstDay, vbSunday) '1=日曜
-
-    Dim lastDay As Long
-    lastDay = Day(DateSerial(y, m + 1, 0))
+    '--- ⑤ 日付枠だけ配置（中身は書かない） ---
+    Dim firstDay As Date: firstDay = DateSerial(y, m, 1)
+    Dim startCol As Long: startCol = Weekday(firstDay, vbSunday)
+    Dim lastDay As Long: lastDay = Day(DateSerial(y, m + 1, 0))
 
     Dim curRow As Long: curRow = 3
     Dim curCol As Long: curCol = startCol
@@ -192,41 +186,26 @@ Public Sub DrawCalendar(ByVal y As Long, ByVal m As Long)
     Dim d As Long
     For d = 1 To lastDay
 
-        Dim dt As Date
-        dt = DateSerial(y, m, d)
+        Dim dt As Date: dt = DateSerial(y, m, d)
 
-        '日付を右上に表示
-        ws.Cells(curRow, curCol).Value = d
-        ws.Cells(curRow, curCol).HorizontalAlignment = xlRight
-        ws.Cells(curRow, curCol).VerticalAlignment = xlTop
-        ws.Cells(curRow, curCol).Font.Size = 10
-
-        '枠線
+        '--- 枠線だけ ---
         ws.Cells(curRow, curCol).Borders.LineStyle = xlContinuous
 
-        '祝日判定
+        '--- 背景色だけ（祝日・土日） ---
         Dim hName As String
         hName = IsHoliday(dt)
 
         If hName <> "" Then
             ws.Cells(curRow, curCol).Interior.Color = RGB(255, 230, 230)
-            ws.Cells(curRow, curCol).Font.Color = RGB(200, 0, 0)
-
-            ws.Cells(curRow, curCol).Value = hName & Space(5) & Day(dt)
-            ws.Cells(curRow, curCol).WrapText = True
-
         Else
-            '土日色
             If curCol = 1 Then
                 ws.Cells(curRow, curCol).Interior.Color = RGB(255, 230, 230)
-                ws.Cells(curRow, curCol).Font.Color = RGB(200, 0, 0)
             ElseIf curCol = 7 Then
                 ws.Cells(curRow, curCol).Interior.Color = RGB(220, 230, 255)
-                ws.Cells(curRow, curCol).Font.Color = RGB(0, 0, 200)
             End If
         End If
 
-        '次のセルへ
+        '次へ
         curCol = curCol + 1
         If curCol > 7 Then
             curCol = 1
@@ -235,9 +214,7 @@ Public Sub DrawCalendar(ByVal y As Long, ByVal m As Long)
 
     Next d
 
-    '===========================
-    ' ⑥ イベント読み込み
-    '===========================
+    '--- ⑥ 中身はイベント側で描く ---
     Call LoadEventsToCalendar
 
 End Sub
@@ -333,109 +310,202 @@ Sub LoadEventsToCalendar()
 
 End Sub
 
-Sub LoadOneEventSheet(wsCal As Worksheet, wsEvents As Worksheet)
-    Dim startDate As Date
-    Dim endDate As Date
-    Dim title As String
-    Dim category As String
-    Dim memo As String
+Public Sub LoadOneEventSheet(wsCal As Worksheet, wsEvents As Worksheet)
+    '=== 高速化スイッチ OFF ===
+    Dim prevCalc As XlCalculation
+    prevCalc = Application.Calculation
 
+    Application.ScreenUpdating = False
+    Application.Calculation = xlCalculationManual
+    Application.EnableEvents = False
+
+    On Error GoTo FINALLY
+    
+    Dim monthBase As Date
+    Dim monthStart As Date, monthEnd As Date
+    Dim daysInMonth As Long
+
+    Dim events() As String
     Dim lastRow As Long
-    Dim i As Long, j As Long
-    Dim d As Date
+    Dim i As Long
+    Dim d As Date, dStart As Date, dEnd As Date
 
-    Dim catColor As Long
+    Dim startDate As Date, endDate As Date
+    Dim title As String, category As String, memo As String
+    Dim eventText As String
 
-    Dim targetCell As Range
-    Dim text As String
-    Dim existing As String
-    Dim firstLine As String
-    Dim eventLines As String
-    Dim lines() As String
+    Dim row As Long, col As Long
+    Dim baseWeekday As Long
+    Dim offset As Long
 
-    Dim searchText As String
-    Dim pos As Long
-    Dim startPos As Long
+    '=== このシートの月情報 ===
+    If Not IsDate(wsCal.Range("A1").Value) Then Exit Sub
+    monthBase = DateValue(wsCal.Range("A1").Value)
 
+    monthStart = DateSerial(Year(monthBase), Month(monthBase), 1)
+    monthEnd = DateSerial(Year(monthBase), Month(monthBase) + 1, 0)
+    daysInMonth = Day(monthEnd)
+
+    '=== ① 日付配列を確保（空からスタート） ===
+    ReDim events(1 To daysInMonth)
+
+    '=== ② 既存セルの中身を読み込む（必ず events(i) にセット） ===
+    baseWeekday = Weekday(monthStart, vbSunday)
+    
+    For i = 1 To daysInMonth
+    
+        offset = (i - 1) + (baseWeekday - 1)
+        row = Int(offset / 7) + 3
+        col = (offset Mod 7) + 1
+    
+        Dim cellText As String
+        cellText = CStr(wsCal.Cells(row, col).Value)
+    
+        If Trim(cellText) = "" Then
+            '=== 初期値（日付＋祝日）を events(i) に入れる ===
+            Dim initText As String
+            initText = CStr(i)
+    
+            Dim hName As String
+            hName = IsHoliday(DateSerial(Year(monthBase), Month(monthBase), i))
+            If hName <> "" Then
+                initText = initText & vbCrLf & hName
+            End If
+    
+            events(i) = initText
+    
+        Else
+            '=== セルに何かある → そのまま events(i) に入れる ===
+            events(i) = cellText
+        End If
+    
+    Next i
+    
+    '=== ③ イベント一覧の最終行 ===
     lastRow = wsEvents.Cells(wsEvents.Rows.Count, "A").End(xlUp).row
 
-    If lastRow < 2 Then Exit Sub
-
+    '=== ④ イベント総数ループ（Gotoなし） ===
     For i = 2 To lastRow
-        startDate = wsEvents.Cells(i, 1).Value
-        endDate = wsEvents.Cells(i, 2).Value
-        title = CStr(wsEvents.Cells(i, 3).Value)
-        category = CStr(wsEvents.Cells(i, 4).Value)
-        memo = CStr(wsEvents.Cells(i, 5).Value)
 
-        '=== カテゴリ色 ===
-        If Trim(category) <> "" Then
-            On Error Resume Next
-            catColor = GetCategoryColor(UserFormEvent.cmbCategory, category)
-            If Err.Number <> 0 Then
-                Err.Clear
-                catColor = RGB(0, 0, 0)
+        If IsDate(wsEvents.Cells(i, 1).Value) Then
+            startDate = DateValue(wsEvents.Cells(i, 1).Value)
+
+            If IsDate(wsEvents.Cells(i, 2).Value) Then
+                endDate = DateValue(wsEvents.Cells(i, 2).Value)
+            Else
+                endDate = startDate
             End If
-            On Error GoTo 0
-        Else
-            category = "Google"
-            catColor = RGB(255, 192, 0)
+
+            If Not (endDate < monthStart Or startDate > monthEnd) Then
+
+                If startDate < monthStart Then dStart = monthStart Else dStart = startDate
+                If endDate > monthEnd Then dEnd = monthEnd Else dEnd = endDate
+
+                title = CStr(wsEvents.Cells(i, 3).Value)
+                category = CStr(wsEvents.Cells(i, 4).Value)
+                If wsEvents.Cells(i, 5).Value = "" Then
+                    memo = CStr(wsEvents.Cells(i, 5).Value)
+                Else
+                    memo = ":" & CStr(wsEvents.Cells(i, 5).Value)
+                End If
+                
+                If Trim(category) = "" Then category = "[Google]"
+
+                eventText = category & title & memo
+                
+                '=== 期間分ループして日付配列に追加（後ろに積むだけ） ===
+                For d = dStart To dEnd
+                    Dim idx As Long: idx = Day(d)
+                    events(idx) = events(idx) & vbCrLf & eventText
+                Next d
+            End If
         End If
 
-        For d = startDate To endDate
-            Set targetCell = FindDateCell(wsCal, d)
+    Next i
 
-            If Not targetCell Is Nothing Then
-                text = title & " [" & category & "] " & memo
-                existing = CStr(targetCell.Value)
+    '=== ⑤ 日付ループ → カレンダーへ書き込み ===
+    For i = 1 To daysInMonth
+    
+        offset = (i - 1) + (baseWeekday - 1)
+        row = Int(offset / 7) + 3
+        col = (offset Mod 7) + 1
+    
+        If events(i) <> "" Then
+            wsCal.Cells(row, col).Value = events(i)
+        End If
+    
+        With wsCal.Cells(row, col)
+            .WrapText = True
+            .VerticalAlignment = xlTop
+            .HorizontalAlignment = xlLeft
+            .Font.name = "Meiryo UI"
+            .Font.Size = 9
+        End With
+    
+        '=== ★ カラーリング処理 ===
+        Dim txt As String
+        Dim lines() As String
+        Dim v As Variant
+        Dim oneLine As String
+        Dim startPos As Long
+        Dim bg As Long
+        Dim work_category As String
+        
+        txt = CStr(wsCal.Cells(row, col).Value)
+        lines = Split(txt, vbCrLf)
+        startPos = 1
+        hName = IsHoliday(DateSerial(Year(monthBase), Month(monthBase), i))
 
-                '=== 既存の内容を分解 ===
-                If Trim(existing) = "" Then
-                    firstLine = Day(d)
-                    eventLines = text
-                Else
-                    lines = Split(existing, vbCrLf)
-                    firstLine = lines(0)
-                    eventLines = ""
+        '=== 背景色取得 ===
+        bg = wsCal.Cells(row, col).Interior.Color
 
-                    For j = 1 To UBound(lines)
-                        If eventLines = "" Then
-                            eventLines = lines(j)
-                        Else
-                            eventLines = eventLines & vbCrLf & lines(j)
-                        End If
-                    Next
+        Dim lineIndex As Long
+        lineIndex = 0
 
-                    If eventLines = "" Then
-                        eventLines = text
-                    Else
-                        eventLines = eventLines & vbCrLf & text
-                    End If
-                End If
-
-                '=== セルへ書き込み ===
-                targetCell.Value = firstLine & vbCrLf & eventLines
-                targetCell.WrapText = True
-
-                '=== カテゴリ部分だけ色付け（安全に実行） ===
-                On Error Resume Next
-                searchText = "[" & category & "]"
-                startPos = 1
-                ' まず全体を黒に戻す（範囲が大きすぎるとエラーになる場合があるためエラーを無視）
-                targetCell.Characters(Len(firstLine) + 1, Len(targetCell.Value)).Font.Color = vbBlack
-
-                Do
-                    pos = InStr(startPos, CStr(targetCell.Value), searchText)
-                    If pos > 0 Then
-                        targetCell.Characters(pos, Len(searchText)).Font.Color = catColor
-                        startPos = pos + Len(searchText)
-                    End If
-                Loop While pos > 0
-                On Error GoTo 0
+        For Each v In lines
+            oneLine = CStr(v)
+            If InStr(oneLine, "[") > 0 Then
+                work_category = Mid(oneLine, InStr(oneLine, "["), InStr(oneLine, "]") - InStr(oneLine, "[") + 1)
+            Else
+                work_category = ""
             End If
-        Next
-    Next
+            
+            '=== 1行目（日付数字）のカラーリング ===
+            If lineIndex = 0 Then
+                ' 日曜背景（例：薄赤系）
+                If bg = RGB(255, 230, 230) Then
+                    wsCal.Cells(row, col).Characters(startPos, Len(oneLine)).Font.Color = RGB(255, 0, 0)
 
+                ' 土曜背景（例：薄青系）
+                ElseIf bg = RGB(220, 230, 255) Then
+                    wsCal.Cells(row, col).Characters(startPos, Len(oneLine)).Font.Color = RGB(0, 0, 255)
+
+                ' それ以外 → 黒
+                Else
+                    wsCal.Cells(row, col).Characters(startPos, Len(oneLine)).Font.Color = RGB(0, 0, 0)
+                End If
+'
+            '=== 祝日（赤） ===
+            ElseIf oneLine = hName Then
+                wsCal.Cells(row, col).Characters(startPos, Len(oneLine)).Font.Color = RGB(255, 0, 0)
+
+            '=== カテゴリーカラー ===
+            ElseIf work_category <> "" Then
+                wsCal.Cells(row, col).Characters(startPos, Len(oneLine)).Font.Color = GetCategoryColor(work_category)
+            End If
+
+            startPos = startPos + Len(oneLine) + Len(vbCrLf)
+            lineIndex = lineIndex + 1
+        Next v
+    
+    Next i
+
+FINALLY:
+    '=== 高速化スイッチ ON（必ず戻す） ===
+    Application.ScreenUpdating = True
+    Application.Calculation = prevCalc
+    Application.EnableEvents = True
+    
 End Sub
 
 Private Sub btnGoogleRead_Click()
@@ -517,7 +587,7 @@ Private Sub btnGoogleRead_Click()
     '=== 開始日でソート ===
     With ws.Sort
         .SortFields.Clear
-        .SortFields.Add Key:=ws.Range("A2"), SortOn:=xlSortOnValues, Order:=xlAscending
+        .SortFields.Add key:=ws.Range("A2"), SortOn:=xlSortOnValues, Order:=xlAscending
         .SetRange ws.Range("A1").CurrentRegion
         .Header = xlYes
         .Apply
@@ -603,18 +673,25 @@ Function IcsToDate(s As String) As Date
     IcsToDate = dt
 End Function
 
-Function GetCategoryColor(cmb As ComboBox, category As String) As Long
+Private Function GetCategoryColor(cat As String) As Long
+
+    ' Google は固定色
+    If cat = "[Google]" Then
+        GetCategoryColor = RGB(100, 100, 100)
+        Exit Function
+    End If
+
+    ' 仕事カテゴリは cmbCategory の 2列目に色が入っている
     Dim i As Long
-    For i = 0 To cmb.ListCount - 1
-        If cmb.List(i, 0) = category Then
-            GetCategoryColor = cmb.List(i, 1) ' ← 色コード
+    For i = 0 To UserFormEvent.cmbCategory.ListCount - 1
+        If UserFormEvent.cmbCategory.List(i, 0) = cat Then
+            GetCategoryColor = UserFormEvent.cmbCategory.List(i, 1)
             Exit Function
         End If
     Next i
 
-    ' 見つからなかった場合は黒
+    ' 見つからなければ黒
     GetCategoryColor = RGB(0, 0, 0)
+
 End Function
-
-
 

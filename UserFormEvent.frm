@@ -107,15 +107,15 @@ Private Sub UserForm_Initialize()
         .Clear
 
         ' 表示名, 色コード
-        .AddItem "会議"
+        .AddItem "[会議]"
         .List(.ListCount - 1, 1) = RGB(0, 0, 0)        ' 黒
-        .AddItem "出張"
+        .AddItem "[出張]"
         .List(.ListCount - 1, 1) = RGB(0, 112, 192)    ' 青
-        .AddItem "休暇"
+        .AddItem "[休暇]"
         .List(.ListCount - 1, 1) = RGB(0, 176, 80)     ' 緑
-        .AddItem "調整"
+        .AddItem "[調整]"
         .List(.ListCount - 1, 1) = RGB(255, 0, 0)      ' 赤
-        .AddItem "その他"
+        .AddItem "[その他]"
         .List(.ListCount - 1, 1) = RGB(112, 48, 160)   ' 紫
 
         .ListIndex = 0
@@ -178,17 +178,8 @@ End Sub
 Private Sub btnSave_Click()
     On Error GoTo ErrHandler
 
-    ' 入力検証付きでイベントを保存し、カレンダーへ反映します
-    Dim prevCalc As XlCalculation
-    Dim prevScreen As Boolean
-    prevCalc = Application.Calculation
-    prevScreen = Application.ScreenUpdating
-
-    Application.ScreenUpdating = False
-    Application.Calculation = xlCalculationManual
-
     '===========================
-    ' ① 入力内容を取得
+    ' ① 入力内容の検証
     '===========================
     Dim startDate As Date
     Dim endDate As Date
@@ -198,11 +189,12 @@ Private Sub btnSave_Click()
 
     If Not IsDate(Me.txtStartDate.Value) Then
         MsgBox "開始日に有効な日付を入力してください。", vbExclamation
-        GoTo CleanExit
+        Exit Sub
     End If
+
     If Not IsDate(Me.txtEndDate.Value) Then
         MsgBox "終了日に有効な日付を入力してください。", vbExclamation
-        GoTo CleanExit
+        Exit Sub
     End If
 
     startDate = DateValue(Me.txtStartDate.Value)
@@ -210,7 +202,7 @@ Private Sub btnSave_Click()
 
     If startDate > endDate Then
         MsgBox "開始日は終了日より前または同日である必要があります。", vbExclamation
-        GoTo CleanExit
+        Exit Sub
     End If
 
     title = Trim(Me.txtTitle.text)
@@ -219,105 +211,43 @@ Private Sub btnSave_Click()
 
     If title = "" Then
         MsgBox "タイトルを入力してください。", vbExclamation
-        GoTo CleanExit
+        Exit Sub
     End If
 
     '===========================
-    ' ② イベント一覧シートに保存
+    ' ② Events シートに保存
     '===========================
     Dim ws As Worksheet
-    On Error Resume Next
     Set ws = ThisWorkbook.Sheets("Events")
-    On Error GoTo ErrHandler
-
-    If ws Is Nothing Then
-        MsgBox "Events シートが見つかりません。", vbCritical
-        GoTo CleanExit
-    End If
 
     Dim nextRow As Long
     nextRow = ws.Cells(ws.Rows.Count, "A").End(xlUp).row + 1
 
     ws.Cells(nextRow, 1).Value = startDate
     ws.Cells(nextRow, 1).NumberFormat = "yyyy/mm/dd"
+
     ws.Cells(nextRow, 2).Value = endDate
     ws.Cells(nextRow, 2).NumberFormat = "yyyy/mm/dd"
+
     ws.Cells(nextRow, 3).Value = title
     ws.Cells(nextRow, 4).Value = category
     ws.Cells(nextRow, 5).Value = memo
 
     '===========================
-    ' ③ カレンダーに書き込む（期間ループ）
+    ' ③ カレンダーを再描画
     '===========================
-    Dim cal As Worksheet
-    Set cal = ThisWorkbook.Sheets("Calendar")
-
-    If cal Is Nothing Then
-        MsgBox "Calendar シートが見つかりません。", vbCritical
-        GoTo CleanExit
-    End If
-
-    Dim d As Date
-    For d = startDate To endDate
-
-        Dim targetCell As Range
-        Set targetCell = FindDateCell(cal, d)
-
-        If Not targetCell Is Nothing Then
-
-            Dim text As String
-            text = title
-
-            If category <> "" Then
-                text = text & vbCrLf & "[" & category & "]"
-            End If
-
-            If memo <> "" Then
-                text = text & vbCrLf & memo
-            End If
-
-            ' 既存の内容があれば追記する
-            If Trim(CStr(targetCell.Value)) <> "" Then
-                targetCell.Value = CStr(targetCell.Value) & vbCrLf & text
-            Else
-                targetCell.Value = text
-            End If
-
-            targetCell.WrapText = True
-
-            ' カテゴリの色があれば背景色に反映
-            On Error Resume Next
-            If Me.cmbCategory.ListIndex >= 0 Then
-                Dim clr As Long
-                clr = Me.cmbCategory.List(Me.cmbCategory.ListIndex, 1)
-                If clr <> 0 Then targetCell.Interior.Color = clr
-            End If
-            On Error GoTo ErrHandler
-
-        End If
-
-    Next d
+    Call UserFormMain.LoadOneEventSheet(ThisWorkbook.Sheets("Calendar"), ws)
 
     '===========================
     ' ④ フォームを閉じる
     '===========================
     Unload Me
-
-CleanExit:
-    On Error Resume Next
-    Application.ScreenUpdating = prevScreen
-    Application.Calculation = prevCalc
     Exit Sub
 
 ErrHandler:
     MsgBox "エラーが発生しました: " & Err.Description, vbCritical
-    Resume CleanExit
-
 End Sub
 
 Private Sub btnCancel_Click()
     Unload Me
 End Sub
-
-
-
